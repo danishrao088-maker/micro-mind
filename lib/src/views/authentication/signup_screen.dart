@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:MicroMinds/src/views/authentication/google_sign_in.dart';
 import 'package:MicroMinds/src/views/Navigation_Screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:MicroMinds/src/viewmodels/app_state.dart';
@@ -18,25 +19,6 @@ class _SignupScreenState extends State<SignupScreen> with ThemeColors {
   final nameController = TextEditingController();
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
-
-  void _showGoogleSignUpInfo() {
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Google sign-up'),
-        content: const Text(
-          'Google sign-up is not configured for this Firebase project yet. '
-          'Create an account with your name, email, and password instead.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
-  }
 
   @override
   void dispose() {
@@ -294,7 +276,7 @@ class _SignupScreenState extends State<SignupScreen> with ThemeColors {
                 height: 52,
                 width: double.infinity,
                 child: OutlinedButton.icon(
-                  onPressed: _showGoogleSignUpInfo,
+                  onPressed: () => continueWithGoogle(context),
                   icon: const Text(
                     "G",
                     style: TextStyle(

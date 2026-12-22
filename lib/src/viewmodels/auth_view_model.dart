@@ -34,6 +34,8 @@ class AuthViewModel extends ChangeNotifier {
     );
   }
 
+  Future<void> signInWithGoogle() => _run(_authService.signInWithGoogle);
+
   Future<void> sendPasswordResetEmail({required String email}) {
     return _run(() => _authService.sendPasswordResetEmail(email: email));
   }
@@ -58,6 +60,25 @@ class AuthViewModel extends ChangeNotifier {
         return 'Too many attempts. Please try again later.';
       default:
         return error.message ?? 'Unable to sign in. Please try again.';
+    }
+  }
+
+  /// Null when the user simply closed the Google page.
+  String? googleErrorMessage(FirebaseAuthException error) {
+    switch (error.code) {
+      case 'canceled':
+      case 'web-context-canceled':
+      case 'web-context-cancelled':
+      case 'user-cancelled':
+        return null;
+      case 'operation-not-allowed':
+        return 'Google sign-in is not enabled in Firebase yet.';
+      case 'account-exists-with-different-credential':
+        return 'This email already has an account. Sign in with your password.';
+      case 'network-request-failed':
+        return 'No internet connection. Please try again.';
+      default:
+        return error.message ?? 'Google sign-in failed. Please try again.';
     }
   }
 

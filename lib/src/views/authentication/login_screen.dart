@@ -1,3 +1,4 @@
+import 'package:MicroMinds/src/views/authentication/google_sign_in.dart';
 import 'package:MicroMinds/src/views/authentication/forgot_password_screen.dart';
 import 'package:MicroMinds/src/views/authentication/signup_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -21,24 +22,6 @@ class _LoginScreenState extends State<LoginScreen> with ThemeColors {
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
 
-  void _showGoogleSignInInfo() {
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Google sign-in'),
-        content: const Text(
-          'Google sign-in is not configured for this Firebase project yet. '
-          'Use your email and password to sign in.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
-  }
   @override
   void dispose() {
     emailController.dispose();
@@ -414,7 +397,7 @@ class _LoginScreenState extends State<LoginScreen> with ThemeColors {
       height: 52,
       width: double.infinity,
       child: OutlinedButton(
-        onPressed: _showGoogleSignInInfo,
+        onPressed: () => continueWithGoogle(context),
         style: OutlinedButton.styleFrom(
           side: BorderSide(color: Colors.white.withOpacity(.06)),
           shape:

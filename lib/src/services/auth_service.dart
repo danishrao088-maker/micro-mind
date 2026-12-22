@@ -30,6 +30,13 @@ class AuthService {
     await credential.user?.updateDisplayName(name);
   }
 
+  /// Opens Google's sign-in page. New users get an account automatically.
+  Future<void> signInWithGoogle() async {
+    await _firebaseAuth.signInWithProvider(
+      GoogleAuthProvider()..setCustomParameters({'prompt': 'select_account'}),
+    );
+  }
+
   Future<void> sendPasswordResetEmail({required String email}) {
     return _firebaseAuth.sendPasswordResetEmail(email: email);
   }

@@ -4,11 +4,16 @@ import 'package:provider/provider.dart';
 import '../../../theme/app_theme.dart';
 import '../../models/meal_model.dart';
 import '../../viewmodels/auth_view_model.dart';
+import '../../viewmodels/content_view_model.dart';
 import '../../viewmodels/kitchen_view_model.dart';
 import '../../viewmodels/meal_view_model.dart';
 import '../../viewmodels/notification_view_model.dart';
 import '../notifications/notifications_screen.dart';
+import '../plan/plan_screen.dart';
 import '../recipes/recipe_detail_screen.dart';
+import '../recipes/recipe_finder_screen.dart';
+import '../scanner/food_search_screen.dart';
+import '../scanner/scanner_screen.dart';
 import '../kitchen/collection_screen.dart';
 import '../chat.dart';
 import '../../viewmodels/app_state.dart';
@@ -53,6 +58,8 @@ class _HomePageState extends State<HomePage> {
         : 'Chef';
     final kitchen = context.watch<KitchenViewModel>();
     final mealState = context.watch<MealViewModel>();
+    final announcement =
+        context.watch<ContentViewModel>().content.announcement;
     final unread = context.watch<NotificationViewModel>().unreadCount;
 
     return Scaffold(
@@ -112,6 +119,21 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ],
               ),
+              if (announcement.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(
+                      Icons.campaign_outlined,
+                      color: AppColors.orange,
+                    ),
+                    title: Text(
+                      announcement,
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 22),
               Material(
                 color: AppColors.card,
@@ -138,6 +160,54 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
               const SizedBox(height: 18),
+              _SectionHeader(title: 'NutriScan AI'),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  _ActionTile(
+                    icon: Icons.center_focus_strong,
+                    title: 'Scan food',
+                    count: 0,
+                    onTap: () => openScanner(context),
+                  ),
+                  _ActionTile(
+                    icon: Icons.auto_awesome,
+                    title: 'Cook with what I have',
+                    count: 0,
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => const RecipeFinderScreen(),
+                      ),
+                    ),
+                  ),
+                  _ActionTile(
+                    icon: Icons.calendar_month,
+                    title: 'My 7-day plan',
+                    count: 0,
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => const PlanScreen(),
+                      ),
+                    ),
+                  ),
+                  _ActionTile(
+                    icon: Icons.eco_outlined,
+                    title: 'Fruit & veg facts',
+                    count: 0,
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => const FoodSearchScreen(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 22),
               _SectionHeader(title: 'Your kitchen'),
               const SizedBox(height: 12),
               Wrap(

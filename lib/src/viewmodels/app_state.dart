@@ -23,18 +23,6 @@ class NavigationViewModel extends ChangeNotifier {
   }
 }
 
-class NutritionViewModel extends ChangeNotifier {
-  String _selectedGoal = 'Build Muscle';
-
-  String get selectedGoal => _selectedGoal;
-
-  void setGoal(String goal) {
-    if (_selectedGoal == goal) return;
-    _selectedGoal = goal;
-    notifyListeners();
-  }
-}
-
 class SearchViewModel extends ChangeNotifier {
   String _selectedGoal = 'All';
   String _query = '';

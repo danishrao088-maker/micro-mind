@@ -75,7 +75,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Groq cooking chat')),
+      appBar: AppBar(title: const Text('Cooking helper')),
       body: Column(
         children: [
           Expanded(
@@ -110,7 +110,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => _send(),
                       decoration: const InputDecoration(
-                        hintText: 'Ask Groq about food or cooking',
+                        hintText: 'Ask about food or cooking',
                       ),
                     ),
                   ),

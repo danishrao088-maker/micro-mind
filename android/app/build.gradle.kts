@@ -38,8 +38,18 @@ android {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
+}
+
+// Only needed for ML Kit models hosted in Firebase; ours are inside the app. It
+// brings in an old firebase-iid that clashes with firebase-messaging.
+configurations.configureEach {
+    exclude(group = "com.google.mlkit", module = "linkfirebase")
 }
 
 flutter {

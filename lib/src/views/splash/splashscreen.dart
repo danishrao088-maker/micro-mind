@@ -314,7 +314,7 @@ class _SplashScreenState extends State<SplashScreen>
                           slideAnimation.value,
                         ),
                         child: const Text(
-                          "NutriChef AI",
+                          "NutriScan AI",
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 38,

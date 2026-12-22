@@ -1,0 +1,201 @@
+{
+ "apple": [
+  "Apple"
+ ],
+ "apricot": [
+  "Apricot"
+ ],
+ "artichoke": [
+  "Artichoke"
+ ],
+ "asparagus": [
+  "Asparagus",
+  "Garden Asparagus"
+ ],
+ "avocado": [
+  "Avocado"
+ ],
+ "banana": [
+  "Banana"
+ ],
+ "beetroot": [
+  "Beet",
+  "Beetroot"
+ ],
+ "bell_pepper": [
+  "Bell pepper"
+ ],
+ "blackberry": [
+  "Blackberry"
+ ],
+ "blueberry": [
+  "Blueberry"
+ ],
+ "broccoli": [
+  "Broccoli"
+ ],
+ "cabbage": [
+  "Cabbage"
+ ],
+ "cantaloupe": [
+  "Cantaloupe"
+ ],
+ "carrot": [
+  "Carrot"
+ ],
+ "cauliflower": [
+  "Cauliflower"
+ ],
+ "celery": [
+  "Celery"
+ ],
+ "cherry": [
+  "Cherry"
+ ],
+ "chili_pepper": [
+  "Chili pepper",
+  "Cayenne pepper",
+  "Serrano pepper",
+  "Chile de árbol",
+  "Bird's eye chili",
+  "Jalapeño"
+ ],
+ "coconut": [
+  "Coconut"
+ ],
+ "coriander": [
+  "Coriander"
+ ],
+ "corn": [
+  "Corn on the cob",
+  "Sweet corn",
+  "Corn"
+ ],
+ "cucumber": [
+  "Cucumber"
+ ],
+ "eggplant": [
+  "Eggplant"
+ ],
+ "fig": [
+  "Common fig"
+ ],
+ "garlic": [
+  "Garlic"
+ ],
+ "ginger": [
+  "Ginger"
+ ],
+ "grapes": [
+  "Grape"
+ ],
+ "grapefruit": [
+  "Grapefruit"
+ ],
+ "green_beans": [
+  "Green bean"
+ ],
+ "guava": [
+  "Guava"
+ ],
+ "jackfruit": [
+  "Jackfruit"
+ ],
+ "kiwi": [
+  "Kiwifruit"
+ ],
+ "lemon": [
+  "Lemon"
+ ],
+ "lettuce": [
+  "Lettuce"
+ ],
+ "lime": [
+  "Key lime"
+ ],
+ "lychee": [
+  "Lychee"
+ ],
+ "mango": [
+  "Mango"
+ ],
+ "mushroom": [
+  "Mushroom"
+ ],
+ "okra": [
+  "Okra"
+ ],
+ "onion": [
+  "Onion",
+  "Red onion",
+  "Yellow onion",
+  "Shallot"
+ ],
+ "orange": [
+  "Orange",
+  "Valencia orange",
+  "Mandarin orange",
+  "Tangerine",
+  "Clementine",
+  "Rangpur"
+ ],
+ "papaya": [
+  "Papaya"
+ ],
+ "peach": [
+  "Peach"
+ ],
+ "pear": [
+  "Pear"
+ ],
+ "peas": [
+  "Pea",
+  "Snap pea",
+  "Snow Peas"
+ ],
+ "persimmon": [
+  "Persimmon"
+ ],
+ "pineapple": [
+  "Pineapple"
+ ],
+ "plum": [
+  "Plum"
+ ],
+ "pomegranate": [
+  "Pomegranate"
+ ],
+ "potato": [
+  "Potato"
+ ],
+ "pumpkin": [
+  "Pumpkin"
+ ],
+ "radish": [
+  "Radish"
+ ],
+ "raspberry": [
+  "Raspberry"
+ ],
+ "spinach": [
+  "Spinach"
+ ],
+ "strawberry": [
+  "Strawberry"
+ ],
+ "sweet_potato": [
+  "Sweet potato"
+ ],
+ "tomato": [
+  "Tomato"
+ ],
+ "turnip": [
+  "Turnip"
+ ],
+ "watermelon": [
+  "Watermelon"
+ ],
+ "zucchini": [
+  "Zucchini"
+ ]
+}

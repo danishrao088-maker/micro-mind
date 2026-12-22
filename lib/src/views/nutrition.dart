@@ -2,16 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../theme/app_theme.dart';
-import '../viewmodels/app_state.dart';
+import '../viewmodels/health_view_model.dart';
 import '../viewmodels/kitchen_view_model.dart';
 import 'kitchen/collection_screen.dart';
+import 'plan/plan_screen.dart';
 
 class NutritionPage extends StatelessWidget with ThemeColors {
   const NutritionPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final goal = context.watch<NutritionViewModel>().selectedGoal;
+    final profile = context.watch<HealthViewModel>().profile;
     final kitchen = context.watch<KitchenViewModel>();
     final hydrationProgress = (kitchen.waterLitres / 2.5).clamp(0.0, 1.0);
     final plannedMeals = kitchen.items('meal_plan');
@@ -22,36 +23,28 @@ class NutritionPage extends StatelessWidget with ThemeColors {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         children: [
-          const Text(
-            'Your current goal',
-            style: TextStyle(color: Colors.white70),
-          ),
-          const SizedBox(height: 8),
-          DropdownButtonFormField<String>(
-            initialValue: goal,
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.flag_outlined),
+          Card(
+            child: ListTile(
+              leading: const Icon(
+                Icons.calendar_month,
+                color: AppColors.orange,
+              ),
+              title: const Text(
+                'My 7-day diet & exercise plan',
+                style: TextStyle(color: Colors.white),
+              ),
+              subtitle: Text(
+                profile == null
+                    ? 'Set up your health profile to start'
+                    : 'Goal: ${profile.goal.label}  •  '
+                        'BMI ${profile.bmi.toStringAsFixed(1)}',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(builder: (_) => const PlanScreen()),
+              ),
             ),
-            dropdownColor: AppColors.card,
-            items: const [
-              'Build Muscle',
-              'Lose Fat',
-              'Maintain',
-              'Healthy',
-              'Performance',
-            ]
-                .map(
-                  (value) => DropdownMenuItem(
-                    value: value,
-                    child: Text(value),
-                  ),
-                )
-                .toList(),
-            onChanged: (value) {
-              if (value != null) {
-                context.read<NutritionViewModel>().setGoal(value);
-              }
-            },
           ),
           const SizedBox(height: 22),
           _TrackerCard(

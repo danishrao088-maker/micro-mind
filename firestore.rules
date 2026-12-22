@@ -1,0 +1,74 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Admins are added by hand in the Firebase console: admins/{uid}.
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    match /admins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Private health profile and plan. Not even admins can read it.
+    match /health/{uid} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['profile', 'plan', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    match /content/app {
+      allow get: if signedIn();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(
+          ['medical', 'photo', 'scanner', 'privacyPolicy', 'announcement'])
+        && request.resource.data.medical is string
+        && request.resource.data.photo is string
+        && request.resource.data.scanner is string
+        && request.resource.data.privacyPolicy is string
+        && request.resource.data.announcement is string;
+    }
+
+    // Deleted foods stay as {deleted: true}, so phones learn to remove them.
+    match /foods/{id} {
+      allow read: if signedIn();
+      allow create, update: if isAdmin()
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // Holds only a date per user, so admins can count users.
+    match /userIndex/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow read: if isAdmin();
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['createdAt'])
+        && request.resource.data.createdAt == request.time;
+    }
+
+    // Anonymous totals. A user can only add one at a time.
+    function countsOne() {
+      let next = request.resource.data;
+      return signedIn()
+        && next.keys().hasOnly(['name', 'count'])
+        && next.name is string && next.name.size() > 0 && next.name.size() <= 80
+        && next.count is int
+        && next.count == (resource == null ? 1 : resource.data.count + 1);
+    }
+
+    match /recipeStats/{id} {
+      allow read: if isAdmin();
+      allow create, update: if countsOne();
+    }
+
+    match /scanStats/{id} {
+      allow read: if isAdmin();
+      allow create, update: if countsOne();
+    }
+  }
+}

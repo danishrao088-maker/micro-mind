@@ -1,65 +1,123 @@
-# MicroMinds
+# NutriScan AI (MicroMinds)
 
-## Architecture
+Android app (Flutter) for recipes from the ingredients you have, a live fruit and
+vegetable scanner, and a 7-day diet and exercise plan. A small web page lets an
+admin manage foods and app text.
 
-Application code uses MVVM with Provider for viewmodel state:
+## Run in Android Studio
 
-- `lib/src/models/` contains domain/data models.
-- `lib/src/services/` wraps external services such as Firebase Auth and recipe APIs.
-- `lib/src/viewmodels/` owns screen state and application operations.
-- `lib/src/views/` contains presentation widgets, grouped by feature.
-- `lib/theme/` contains shared app styling.
+1. Install Flutter 3.47 or newer and the Flutter plugin, then open this folder.
+2. Create a free API key at [console.groq.com](https://console.groq.com/keys) and
+   save it in a file named `.env` in this folder (Git ignores it):
 
-Views call viewmodels through Provider; viewmodels use services and expose
-state to the views. `main.dart` initializes dependencies and registers the
-app-wide viewmodels.
+   ```json
+   {"GROQ_API_KEY":"your_api_key"}
+   ```
 
-## App features
+3. In **Run > Edit Configurations**, set **Additional run args** to
+   `--dart-define-from-file=.env`.
+4. Run on a real phone. The emulator works too, but its camera is not useful for
+   the scanner.
 
-- Recipe discovery and search use TheMealDB and require an internet connection.
-- Recipe details can be saved or added to cooking history.
-- Pantry, meal plan, grocery list, workout notes, dietary preferences, and
-  notification inbox are stored locally with shared preferences.
-- Water intake is tracked locally and resets each day.
-- The recipe helper uses Groq for cooking and recipe conversations. Add your
-  key to `.env` as JSON, for example
-  `{"GROQ_API_KEY":"your_api_key"}`, then run
-  `flutter run --dart-define-from-file=.env`. In VS Code, select
-  `MicroMinds (Groq)` in Run and Debug. `.env` is ignored by Git. A key embedded
-  in a client app can be extracted; use a backend proxy for production apps
-  rather than shipping a Groq API key in the app.
+From a terminal:
 
-## Firebase setup
+```bash
+flutter run --dart-define-from-file=.env
+```
 
-- Enable **Email/Password** in Firebase Authentication to use sign-up, sign-in,
-  password reset, and sign-out.
-  
-- The FlutterFire options and Android Firebase config are for the configured
-  Firebase project. Reconfigure them with FlutterFire CLI when using another
-  project. iOS also needs its matching `GoogleService-Info.plist` added to the
-  Runner target in Xcode.
-- The app connects authenticated users' kitchen collections and daily water
-  intake to the `foodrecipe-c1c33-default-rtdb` Realtime Database at
-  `users/{uid}/kitchen`. Signed-out kitchen data remains on-device. Deploy the
-  included owner-only rules with
-  `firebase deploy --only database --project foodrecipe-c1c33`.
-- FCM requests notification permission at runtime, registers for a messaging
-  token, handles foreground and opened notifications, and registers a
-  background message handler. Configure APNs credentials in Firebase for iOS
-  push delivery. Retrieve a device token with
-  `FirebaseMessagingService.instance.getToken()` when connecting a backend.
+```bash
+flutter build apk --release --split-per-abi --dart-define-from-file=.env
+```
 
-A new Flutter project.
+## Firebase setup (once)
 
-## Getting Started
+Use an account with access to the `foodrecipe-c1c33` project, or run
+`flutterfire configure` to use your own project.
 
-This project is a starting point for a Flutter application.
+1. **Authentication > Sign-in method**: enable Email/Password and Google.
+2. **Project settings > Android app**: add the SHA-1 and SHA-256 of every computer
+   that builds the app. Google sign-in fails without them. To print them:
 
-A few resources to get you started if this is your first Flutter project:
+   ```bash
+   cd android && ./gradlew signingReport
+   ```
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+3. **Firestore Database**: create the database in production mode.
+4. **Project settings > Your apps**: add a **Web** app and link it to Firebase Hosting
+   (the admin panel reads its settings from there).
+5. Deploy the security rules and the admin panel:
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+   ```bash
+   npx firebase-tools@14 deploy --only firestore:rules,database,hosting --project foodrecipe-c1c33
+   ```
+
+6. Make an admin: create the user under **Authentication > Users**, copy the UID,
+   then add an empty Firestore document `admins/<UID>`. Sign in at
+   `https://foodrecipe-c1c33.web.app`.
+
+All of this fits in Firebase's free Spark plan.
+
+## Features
+
+| Feature | How it works |
+| --- | --- |
+| Sign-in | Firebase Auth: email/password and Google |
+| Health profile | BMI, goal and conditions; stored in Firestore, readable only by the owner |
+| Body analysis | ML Kit finds the outline, a custom TFLite model classifies it on the phone; the photo is deleted at once |
+| Recipes | Groq (`openai/gpt-oss-20b`); missing items become a shopping list; ratings stay on the phone and steer later results |
+| Scanner | Custom TFLite model run by ML Kit; nutrition comes from a local SQLite database (USDA SR28 values) |
+| 7-day plan | Meals from Groq, adjusted to medical conditions; exercises chosen by body type with video links |
+| Admin panel | `admin/`: food database, anonymous totals, disclaimers and privacy policy |
+
+Also included: recipe search (TheMealDB), pantry, grocery list, water tracker,
+cooking chat and notifications.
+
+## Limits to know
+
+- **Groq's free quota is per API key, so all users share it.** When it is used up
+  the app asks the user to try again later.
+- **A key inside an app can be extracted.** This is acceptable for a demo. Before a
+  public release, move the Groq calls to a small server.
+- **The models are estimates.** Measured on photos kept out of training
+  (`ml/results/`): the scanner is right for 87% of phone photos and 67% of harder
+  web photos; when it is confident enough to answer, 94% of phone photos are right.
+  It is weak on cauliflower, lettuce, spinach, green beans, raspberry and
+  blueberry. The body model is right for 78% of people, and its "Underweight"
+  result is usually wrong. The app shows BMI
+  next to the photo result, and users can correct both models.
+- Foods the scanner was not trained on, such as okra and guava, are found through
+  the name search.
+
+## Code
+
+MVVM with Provider: `lib/src/models`, `services`, `viewmodels` and `views`.
+`main.dart` wires them together.
+
+Tests:
+
+```bash
+flutter test
+```
+
+```bash
+cd test/firebase && npm install && npx playwright install chromium && npm test
+```
+
+The second command tests the security rules and the admin panel in the Firebase
+emulator (needs Java 21).
+
+When the bundled foods or default texts change, update the admin panel's copies:
+
+```bash
+cp assets/data/foods.json admin/foods.json && UPDATE_ADMIN_DEFAULTS=1 flutter test test/admin_defaults_test.dart
+```
+
+## Training the models
+
+Scripts are in `ml/`; each explains its data source and usage at the top.
+
+- `train_body_model.py`: ANSUR II body measurements (public domain).
+- `download_food_images.py`, `download_negatives.py`, `add_grocery_photos.py`,
+  `train_food_model.py`, `add_metadata.py`: Open Images V7 and GroceryStoreDataset.
+
+Exercise videos are links to YouTube and belong to their creators.

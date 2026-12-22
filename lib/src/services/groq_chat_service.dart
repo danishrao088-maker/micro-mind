@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
@@ -34,7 +36,61 @@ class GroqChatService {
   final String _apiKey;
   final http.Client _client;
 
-  Future<String> sendMessage(List<GroqChatMessage> conversation) async {
+  bool get isConfigured => _apiKey.isNotEmpty;
+
+  Future<String> sendMessage(List<GroqChatMessage> conversation) {
+    return _complete({
+      'model': _model,
+      'messages': [
+        {
+          'role': 'system',
+          'content': 'You are a helpful cooking and recipe assistant. Give '
+              'clear, practical answers about food, cooking, and recipes.',
+        },
+        for (final message in conversation)
+          {'role': message.role, 'content': message.content},
+      ],
+    });
+  }
+
+  /// Asks for a reply that matches [schema] (strict structured output) and
+  /// returns the decoded JSON object.
+  Future<Map<String, dynamic>> generateJson({
+    required String system,
+    required String prompt,
+    required String schemaName,
+    required Map<String, Object?> schema,
+  }) async {
+    final answer = await _complete({
+      'model': _model,
+      'messages': [
+        {'role': 'system', 'content': system},
+        {'role': 'user', 'content': prompt},
+      ],
+      // The free tier allows 8K tokens a minute, so keep replies compact.
+      'max_completion_tokens': 5500,
+      'reasoning_effort': 'low',
+      'response_format': {
+        'type': 'json_schema',
+        'json_schema': {
+          'name': schemaName,
+          'strict': true,
+          'schema': schema,
+        },
+      },
+    });
+    try {
+      final decoded = jsonDecode(answer);
+      if (decoded is Map<String, dynamic>) return decoded;
+    } on FormatException {
+      // Reported below: a cut-off reply is not usable.
+    }
+    throw const GroqApiException(
+      'The AI reply was incomplete. Please try again.',
+    );
+  }
+
+  Future<String> _complete(Map<String, Object?> body) async {
     if (_apiKey.isEmpty) {
       throw const GroqApiException(
         'Groq is not configured. Set GROQ_API_KEY in .env and run the app with '
@@ -42,27 +98,31 @@ class GroqChatService {
       );
     }
 
-    final response = await _client
-        .post(
-          _endpoint,
-          headers: {
-            'Authorization': 'Bearer $_apiKey',
-            'Content-Type': 'application/json',
-          },
-          body: jsonEncode({
-            'model': _model,
-            'messages': [
-              {
-                'role': 'system',
-                'content': 'You are a helpful cooking and recipe assistant. Give '
-                    'clear, practical answers about food, cooking, and recipes.',
-              },
-              for (final message in conversation)
-                {'role': message.role, 'content': message.content},
-            ],
-          }),
-        )
-        .timeout(const Duration(seconds: 60));
+    final http.Response response;
+    try {
+      response = await _client
+          .post(
+            _endpoint,
+            headers: {
+              'Authorization': 'Bearer $_apiKey',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode(body),
+          )
+          .timeout(const Duration(seconds: 60));
+    } on TimeoutException {
+      throw const GroqApiException(
+        'The AI took too long to answer. Please try again.',
+      );
+    } on http.ClientException {
+      throw const GroqApiException(
+        'Could not reach the AI service. Check your internet connection.',
+      );
+    } on SocketException {
+      throw const GroqApiException(
+        'Could not reach the AI service. Check your internet connection.',
+      );
+    }
 
     if (response.statusCode != 200) {
       final detail = _responseDetail(response.body);
@@ -79,7 +139,7 @@ class GroqChatService {
       );
     }
 
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    final data = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
     final choices = data['choices'] as List<dynamic>?;
     final content = choices?.isNotEmpty == true
         ? (choices!.first as Map<String, dynamic>)['message']

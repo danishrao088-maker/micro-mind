@@ -4,11 +4,15 @@ import 'package:provider/provider.dart';
 
 import '../../../theme/app_theme.dart';
 import '../../viewmodels/auth_view_model.dart';
+import '../../viewmodels/health_view_model.dart';
 import '../../viewmodels/kitchen_view_model.dart';
 import '../../viewmodels/notification_view_model.dart';
 import '../authentication/login_screen.dart';
+import '../disclaimers/privacy_policy_screen.dart';
+import '../health/profile_form_screen.dart';
 import '../kitchen/collection_screen.dart';
 import '../notifications/notifications_screen.dart';
+import '../plan/plan_screen.dart';
 
 class ProfilePage extends StatelessWidget with ThemeColors {
   const ProfilePage({super.key});
@@ -17,6 +21,7 @@ class ProfilePage extends StatelessWidget with ThemeColors {
   Widget build(BuildContext context) {
     final user = context.watch<AuthViewModel>().currentUser;
     final kitchen = context.watch<KitchenViewModel>();
+    final health = context.watch<HealthViewModel>().profile;
     final unread = context.watch<NotificationViewModel>().unreadCount;
     final name = user?.displayName?.trim().isNotEmpty == true
         ? user!.displayName!.trim()
@@ -72,6 +77,33 @@ class ProfilePage extends StatelessWidget with ThemeColors {
             ),
           ),
           const SizedBox(height: 22),
+          _section('Health'),
+          _tile(
+            context,
+            Icons.monitor_heart_outlined,
+            'Health profile',
+            health == null
+                ? 'Age, height, weight, goal and conditions'
+                : 'BMI ${health.bmi.toStringAsFixed(1)}  •  '
+                    '${health.goal.label}',
+            () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => const ProfileFormScreen(),
+              ),
+            ),
+          ),
+          _tile(
+            context,
+            Icons.calendar_month,
+            'My 7-day plan',
+            'Diet and exercise',
+            () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(builder: (_) => const PlanScreen()),
+            ),
+          ),
+          const SizedBox(height: 16),
           _section('My kitchen'),
           if (kitchen.syncError != null)
             Padding(
@@ -131,6 +163,28 @@ class ProfilePage extends StatelessWidget with ThemeColors {
             ),
           ),
           const SizedBox(height: 16),
+          _section('Privacy'),
+          _tile(
+            context,
+            Icons.privacy_tip_outlined,
+            'Privacy policy',
+            'What is stored and what is not',
+            () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => const PrivacyPolicyScreen(),
+              ),
+            ),
+          ),
+          if (health != null)
+            _tile(
+              context,
+              Icons.delete_outline,
+              'Delete health data',
+              'Remove your health profile and plan',
+              () => _deleteHealthData(context),
+            ),
+          const SizedBox(height: 16),
           _section('Support'),
           _tile(
             context,
@@ -142,11 +196,11 @@ class ProfilePage extends StatelessWidget with ThemeColors {
           _tile(
             context,
             Icons.info_outline,
-            'About MicroMinds',
+            'About NutriScan AI',
             'Version 1.0.0',
             () => showAboutDialog(
               context: context,
-              applicationName: 'MicroMinds',
+              applicationName: 'NutriScan AI',
               applicationVersion: '1.0.0',
               applicationLegalese: 'Food planning and recipe discovery.',
             ),
@@ -254,6 +308,44 @@ class ProfilePage extends StatelessWidget with ThemeColors {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Unable to update your name: $error')),
+      );
+    }
+  }
+
+  Future<void> _deleteHealthData(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete health data?'),
+        content: const Text(
+          'Your health profile and 7-day plan are removed from this phone and '
+          'from the cloud. This cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await context.read<HealthViewModel>().deleteHealthData();
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Health data deleted.')),
+      );
+    } on Object catch (error) {
+      debugPrint('Health data not deleted: $error');
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Could not delete. Check your connection.'),
+        ),
       );
     }
   }

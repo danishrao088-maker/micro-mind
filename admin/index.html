@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>NutriScan AI Admin</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="/__/firebase/11.10.0/firebase-app-compat.js"></script>
+  <script defer src="/__/firebase/11.10.0/firebase-auth-compat.js"></script>
+  <script defer src="/__/firebase/11.10.0/firebase-firestore-compat.js"></script>
+  <script defer src="/__/firebase/init.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main id="login" class="login" hidden>
+    <form id="login-form" class="card">
+      <h1>NutriScan AI Admin</h1>
+      <label>Email <input id="email" type="email" autocomplete="username" required></label>
+      <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
+      <button class="primary">Sign in</button>
+      <p id="login-error" class="error" role="alert"></p>
+    </form>
+  </main>
+
+  <div id="panel" hidden>
+    <header>
+      <strong>NutriScan AI Admin</strong>
+      <nav>
+        <button data-tab="analytics" class="active">Analytics</button>
+        <button data-tab="foods">Food database</button>
+        <button data-tab="content">App content</button>
+      </nav>
+      <button id="sign-out">Sign out</button>
+    </header>
+    <p id="message" role="status"></p>
+
+    <section id="analytics">
+      <p class="muted">Totals only. No personal data is shown here.</p>
+      <div class="card total"><span id="user-count">-</span> total users</div>
+      <div class="columns">
+        <div class="card"><h2>Most opened recipes</h2><ol id="recipes"></ol></div>
+        <div class="card"><h2>Most scanned foods</h2><ol id="scans"></ol></div>
+      </div>
+    </section>
+
+    <section id="foods" hidden>
+      <div class="toolbar">
+        <input id="food-search" type="search" placeholder="Search foods" aria-label="Search foods">
+        <button id="add-food" class="primary">Add food</button>
+      </div>
+      <p class="muted">Values per 100 g. Changes reach phones the next time the app is opened online.</p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Name</th><th>Type</th><th>kcal</th><th>Carbs</th><th>Protein</th><th>Fat</th><th>Fiber</th><th></th></tr></thead>
+          <tbody id="food-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="content" hidden>
+      <form id="content-form" class="card">
+        <label>Announcement on the home screen (optional) <textarea name="announcement" rows="2"></textarea></label>
+        <label>Medical disclaimer <textarea name="medical" rows="3" required></textarea></label>
+        <label>Photo disclaimer <textarea name="photo" rows="3" required></textarea></label>
+        <label>Scanner disclaimer <textarea name="scanner" rows="3" required></textarea></label>
+        <label>Privacy policy <textarea name="privacyPolicy" rows="16" required></textarea></label>
+        <button class="primary">Publish to app</button>
+      </form>
+    </section>
+  </div>
+
+  <dialog id="food-dialog">
+    <form id="food-form">
+      <h2 id="food-title">Add food</h2>
+      <label>Name <input name="name" maxlength="60" required></label>
+      <label>Type <select name="category"><option value="fruit">Fruit</option><option value="vegetable">Vegetable</option></select></label>
+      <div class="grid">
+        <label>kcal <input name="calories" type="number" min="0" max="900" step="any" required></label>
+        <label>Carbs (g) <input name="carbs" type="number" min="0" max="100" step="any" required></label>
+        <label>Protein (g) <input name="protein" type="number" min="0" max="100" step="any" required></label>
+        <label>Fat (g) <input name="fat" type="number" min="0" max="100" step="any" required></label>
+        <label>Fiber (g) <input name="fiber" type="number" min="0" max="100" step="any" required></label>
+      </div>
+      <label>Health tip <textarea name="tip" rows="2" maxlength="200"></textarea></label>
+      <p id="food-error" class="error" role="alert"></p>
+      <div class="actions"><button type="button" id="food-cancel">Cancel</button><button class="primary">Save</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

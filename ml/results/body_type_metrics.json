@@ -1,0 +1,47 @@
+{
+ "evaluation": "5-fold cross-validation with simulated photo noise",
+ "samples": {
+  "Underweight": 22,
+  "Normal": 1997,
+  "Overweight": 4049
+ },
+ "accuracy": 0.7768622280817403,
+ "balanced_accuracy": 0.7685215209149295,
+ "per_class": {
+  "Underweight": {
+   "precision": 0.056666666666666664,
+   "recall": 0.7727272727272727,
+   "f1-score": 0.10559006211180125,
+   "support": 22.0
+  },
+  "Normal": {
+   "precision": 0.6434515987735436,
+   "recall": 0.7356034051076615,
+   "f1-score": 0.6864485981308411,
+   "support": 1997.0
+  },
+  "Overweight": {
+   "precision": 0.9262553802008608,
+   "recall": 0.7972338849098543,
+   "f1-score": 0.8569153172285638,
+   "support": 4049.0
+  }
+ },
+ "confusion_matrix": [
+  [
+   17,
+   5,
+   0
+  ],
+  [
+   271,
+   1469,
+   257
+  ],
+  [
+   12,
+   809,
+   3228
+  ]
+ ]
+}
