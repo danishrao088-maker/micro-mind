@@ -14,7 +14,7 @@ abstract interface class KitchenRemoteStore {
 
 class FirebaseKitchenStore implements KitchenRemoteStore {
   static const _databaseUrl =
-      'https://foodrecipe-c1c33-default-rtdb.firebaseio.com';
+      'https://foodrecipe-c1c33-98731-default-rtdb.firebaseio.com';
 
   FirebaseKitchenStore({
     FirebaseAuth? auth,

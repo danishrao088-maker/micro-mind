@@ -1,13 +1,14 @@
 {
   "project_info": {
-    "project_number": "931269788220",
-    "project_id": "foodrecipe-c1c33",
-    "storage_bucket": "foodrecipe-c1c33.firebasestorage.app"
+    "project_number": "583468130836",
+    "firebase_url": "https://foodrecipe-c1c33-98731-default-rtdb.firebaseio.com",
+    "project_id": "foodrecipe-c1c33-98731",
+    "storage_bucket": "foodrecipe-c1c33-98731.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:931269788220:android:4ce57346a5d1ec018a7939",
+        "mobilesdk_app_id": "1:583468130836:android:f89799119069150324fd01",
         "android_client_info": {
           "package_name": "com.tosiq.MicroMinds"
         }
@@ -15,7 +16,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyDL5e-Dy5CCg0mjQRzqNm8RV_TvUDxLOYM"
+          "current_key": "AIzaSyDGhJNm9ELkTz2zAwfKkq5FjwGNkloyT20"
         }
       ],
       "services": {

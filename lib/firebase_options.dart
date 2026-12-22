@@ -48,13 +48,13 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyDL5e-Dy5CCg0mjQRzqNm8RV_TvUDxLOYM',
-    appId: '1:931269788220:android:4ce57346a5d1ec018a7939',
-    messagingSenderId: '931269788220',
-    projectId: 'foodrecipe-c1c33',
-    storageBucket: 'foodrecipe-c1c33.firebasestorage.app',
+    apiKey: 'AIzaSyDGhJNm9ELkTz2zAwfKkq5FjwGNkloyT20',
+    appId: '1:583468130836:android:f89799119069150324fd01',
+    messagingSenderId: '583468130836',
+    projectId: 'foodrecipe-c1c33-98731',
+    databaseURL: 'https://foodrecipe-c1c33-98731-default-rtdb.firebaseio.com',
+    storageBucket: 'foodrecipe-c1c33-98731.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyBl8VGqOp-bS4OFeOLc3E0HClsX29vk2Ko',
     appId: '1:931269788220:ios:b2e00d45f29f54328a7939',
