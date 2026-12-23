@@ -54,7 +54,8 @@ class FoodScannerService {
 /// Turns a stream of per-frame guesses into one steady answer: a food is
 /// reported only after it leads two frames in a row with enough confidence.
 class ScanStabilizer {
-  static const minConfidence = .5;
+  /// See confidence_threshold in ml/results/food_metrics.json.
+  static const minConfidence = .4;
 
   String? _candidate;
   int _streak = 0;

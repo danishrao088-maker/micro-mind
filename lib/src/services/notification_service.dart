@@ -43,16 +43,16 @@ class FirebaseMessagingService {
       }
 
       _messaging.onTokenRefresh.listen(
-            (_) => debugPrint('FCM registration token refreshed.'),
+        (_) => debugPrint('FCM registration token refreshed.'),
         onError: (Object error) {
           debugPrint('FCM token refresh failed: $error');
         },
       );
       FirebaseMessaging.onMessage.listen(
-            (message) => _handleMessage(message, onNotification),
+        (message) => _handleMessage(message, onNotification),
       );
       FirebaseMessaging.onMessageOpenedApp.listen(
-            (message) => _handleMessage(message, onNotification),
+        (message) => _handleMessage(message, onNotification),
       );
 
       final initialMessage = await _messaging.getInitialMessage();
@@ -78,9 +78,9 @@ class FirebaseMessagingService {
   Future<String?> getToken() => _messaging.getToken();
 
   Future<void> _handleMessage(
-      RemoteMessage message,
-      Future<void> Function(String title, String body) onNotification,
-      ) async {
+    RemoteMessage message,
+    Future<void> Function(String title, String body) onNotification,
+  ) async {
     final notification = message.notification;
     final title = notification?.title ?? message.data['title']?.toString();
     final body = notification?.body ?? message.data['body']?.toString();

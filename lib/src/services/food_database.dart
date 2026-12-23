@@ -9,7 +9,7 @@ import '../models/food_item.dart';
 /// One admin change downloaded from Firestore. [item] is null for a deletion.
 typedef FoodChange = ({String id, FoodItem? item, int updatedAt});
 
-/// The on-device SQLite nutrition database. It starts with the bundled USDA
+/// The on-device SQLite nutrition database. It starts with the bundled
 /// values and works offline; changes made in the admin panel are merged in.
 class FoodDatabase {
   FoodDatabase({DatabaseFactory? factory, String? path, AssetBundle? bundle})
@@ -33,7 +33,7 @@ class FoodDatabase {
     return factory.openDatabase(
       _path ?? p.join(await factory.getDatabasesPath(), 'nutrition.db'),
       options: OpenDatabaseOptions(
-        version: 1,
+        version: 2,
         onCreate: (db, _) async {
           await db.execute(
             'CREATE TABLE foods(id TEXT PRIMARY KEY, name TEXT NOT NULL, '
@@ -43,18 +43,32 @@ class FoodDatabase {
           );
           await db.execute('CREATE TABLE sync(last INTEGER NOT NULL)');
           await db.insert('sync', {'last': 0});
-          final seed = jsonDecode(
-            await _bundle.loadString('assets/data/foods.json'),
-          ) as List;
-          final batch = db.batch();
-          for (final entry in seed.cast<Map<String, dynamic>>()) {
-            final item = FoodItem.tryParse(entry['id'] as String, entry)!;
-            batch.insert('foods', item.toMap());
-          }
-          await batch.commit(noResult: true);
+          await _addBundledFoods(db);
+        },
+        // Version 2 bundles more foods. Resetting the sync time downloads the
+        // admin's changes again, so their edits and deletions still win.
+        onUpgrade: (db, _, __) async {
+          await _addBundledFoods(db);
+          await db.update('sync', {'last': 0});
         },
       ),
     );
+  }
+
+  Future<void> _addBundledFoods(Database db) async {
+    final seed = jsonDecode(
+      await _bundle.loadString('assets/data/foods.json'),
+    ) as List;
+    final batch = db.batch();
+    for (final entry in seed.cast<Map<String, dynamic>>()) {
+      final item = FoodItem.tryParse(entry['id'] as String, entry)!;
+      batch.insert(
+        'foods',
+        item.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    }
+    await batch.commit(noResult: true);
   }
 
   Future<FoodItem?> byId(String id) async {

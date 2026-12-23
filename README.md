@@ -65,7 +65,7 @@ All of this fits in Firebase's free Spark plan.
 | Health profile | BMI, goal and conditions; stored in Firestore, readable only by the owner |
 | Body analysis | ML Kit finds the outline, a custom TFLite model classifies it on the phone; the photo is deleted at once |
 | Recipes | Groq (`openai/gpt-oss-20b`); missing items become a shopping list; ratings stay on the phone and steer later results |
-| Scanner | Custom TFLite model run by ML Kit; nutrition comes from a local SQLite database (USDA SR28 values) |
+| Scanner | Custom TFLite model run by ML Kit; nutrition comes from a local SQLite database (157 foods, mostly USDA SR28 values) |
 | 7-day plan | Meals from Groq, adjusted to medical conditions; exercises chosen by body type with video links |
 | Admin panel | `admin/`: food database, anonymous totals, disclaimers and privacy policy |
 
@@ -79,14 +79,16 @@ cooking chat and notifications.
 - **A key inside an app can be extracted.** This is acceptable for a demo. Before a
   public release, move the Groq calls to a small server.
 - **The models are estimates.** Measured on photos kept out of training
-  (`ml/results/`): the scanner is right for 87% of phone photos and 67% of harder
-  web photos; when it is confident enough to answer, 94% of phone photos are right.
-  It is weak on cauliflower, lettuce, spinach, green beans, raspberry and
-  blueberry. The body model is right for 78% of people, and its "Underweight"
-  result is usually wrong. The app shows BMI
-  next to the photo result, and users can correct both models.
-- Foods the scanner was not trained on, such as okra and guava, are found through
-  the name search.
+  (`ml/results/`): the scanner knows 67 foods and is right for 82% of photos (91%
+  of phone photos, but many of those come from the same markets as the training
+  photos; 69% of harder web photos). When it is confident enough to answer, about
+  91% of answers are right. It is weak on celery, persimmon, spring onion,
+  Brussels sprouts, blueberry, coriander, fig and jackfruit. The dates test
+  photos all come from one studio set. The body model is right for 78% of people,
+  and its "Underweight" result is usually wrong. The app shows BMI next to the
+  photo result, and users can correct both models.
+- The food list has 157 fruits and vegetables. Those the scanner was not trained
+  on, such as okra and apricot, are found through the name search.
 
 ## Code
 
@@ -106,7 +108,8 @@ cd test/firebase && npm install && npx playwright install chromium && npm test
 The second command tests the security rules and the admin panel in the Firebase
 emulator (needs Java 21).
 
-When the bundled foods or default texts change, update the admin panel's copies:
+To add bundled foods, edit `ml/build_foods.py` and run it, then raise `version` in
+`food_database.dart` so installed apps receive them. When the bundled foods or default texts change, update the admin panel's copies:
 
 ```bash
 cp assets/data/foods.json admin/foods.json && UPDATE_ADMIN_DEFAULTS=1 flutter test test/admin_defaults_test.dart
@@ -118,6 +121,9 @@ Scripts are in `ml/`; each explains its data source and usage at the top.
 
 - `train_body_model.py`: ANSUR II body measurements (public domain).
 - `download_food_images.py`, `download_negatives.py`, `add_grocery_photos.py`,
-  `train_food_model.py`, `add_metadata.py`: Open Images V7 and GroceryStoreDataset.
+  `prepare_dataset.py`, `train_food_model.py`, `add_metadata.py`: Open Images V7,
+  GroceryStoreDataset, LVIS/COCO, RawRipe, the Kaggle "Vegetable Image Dataset" and
+  "Fruits and Vegetables Image Recognition" sets, and UCI date fruit photos.
+- `build_foods.py`: adds foods to the nutrition list from USDA SR28.
 
 Exercise videos are links to YouTube and belong to their creators.

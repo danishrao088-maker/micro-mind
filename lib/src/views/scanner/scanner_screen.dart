@@ -39,6 +39,8 @@ class ScannerScreen extends StatefulWidget {
 class _ScannerScreenState extends State<ScannerScreen>
     with WidgetsBindingObserver {
   static const _interval = Duration(milliseconds: 350);
+  static const _helpAfter = Duration(seconds: 5);
+  static const _maxFailures = 5;
 
   final _scanner = FoodScannerService();
   final _stabilizer = ScanStabilizer();
@@ -51,6 +53,12 @@ class _ScannerScreenState extends State<ScannerScreen>
   FoodItem? _item;
   double _confidence = 0;
   List<FoodItem> _alternatives = const [];
+
+  /// Weak guesses offered as buttons when nothing is certain after a while.
+  List<FoodItem> _maybe = const [];
+  DateTime _scanStart = DateTime.now();
+  bool _needsHelp = false;
+  int _failures = 0;
 
   @override
   void initState() {
@@ -113,6 +121,7 @@ class _ScannerScreenState extends State<ScannerScreen>
       setState(() {
         _camera = controller;
         _error = null;
+        _resetScan();
       });
     } on CameraException catch (error) {
       await controller?.dispose();
@@ -146,15 +155,22 @@ class _ScannerScreenState extends State<ScannerScreen>
         now.difference(_lastFrame) < _interval) {
       return;
     }
-    final image = _toInputImage(frame);
-    if (image == null) return;
-    _processing = true;
     _lastFrame = now;
+    final image = _toInputImage(frame);
+    if (image == null) {
+      _frameFailed('unsupported camera format');
+      return;
+    }
+    _processing = true;
     try {
       final content = context.read<ContentViewModel>();
       final guesses = await _scanner.scan(image);
+      _failures = 0;
       final steady = _stabilizer.add(guesses);
-      if (steady == null) return;
+      if (steady == null) {
+        await _offerHelp(content, guesses);
+        return;
+      }
       final item = await content.food(steady.foodId);
       // The admin may have removed this food from the database.
       if (item == null) return;
@@ -162,7 +178,8 @@ class _ScannerScreenState extends State<ScannerScreen>
         for (final guess in guesses.skip(1))
           if (await content.food(guess.foodId) case final other?) other,
       ];
-      if (!mounted) return;
+      // The user may have picked a food while this frame was processed.
+      if (!mounted || _item != null) return;
       setState(() {
         _item = item;
         _confidence = steady.confidence;
@@ -170,10 +187,57 @@ class _ScannerScreenState extends State<ScannerScreen>
       });
       content.scanned(item);
     } on Object catch (error) {
-      debugPrint('Frame skipped: $error');
+      _frameFailed(error);
     } finally {
       _processing = false;
     }
+  }
+
+  void _frameFailed(Object error) {
+    debugPrint('Frame skipped: $error');
+    _failures++;
+    if (mounted && _failures == _maxFailures) setState(() {});
+  }
+
+  /// After a few seconds without a sure answer, say so and offer the best
+  /// guesses instead of leaving the user waiting.
+  Future<void> _offerHelp(
+    ContentViewModel content,
+    List<FoodGuess> guesses,
+  ) async {
+    if (DateTime.now().difference(_scanStart) < _helpAfter) return;
+    final maybe = [
+      for (final guess in guesses)
+        if (guess.foodId != FoodScannerService.noFood && guess.confidence >= .15)
+          if (await content.food(guess.foodId) case final food?) food,
+    ];
+    if (!mounted || _item != null) return;
+    setState(() {
+      _needsHelp = true;
+      _maybe = maybe;
+    });
+  }
+
+  void _resetScan() {
+    _stabilizer.reset();
+    _scanStart = DateTime.now();
+    _needsHelp = false;
+    _maybe = const [];
+    _failures = 0;
+  }
+
+  String get _status {
+    if (_failures >= _maxFailures) {
+      return 'The scanner cannot read this camera. Use "Search by name".';
+    }
+    if (!_needsHelp) {
+      return 'Scanning... Point the camera at one fruit or vegetable and hold '
+          'still.';
+    }
+    return _maybe.isEmpty
+        ? 'Not recognised yet. Move closer, use good light and show only one '
+            'food.'
+        : 'Not sure yet. Is it one of these?';
   }
 
   InputImage? _toInputImage(CameraImage frame) {
@@ -205,8 +269,8 @@ class _ScannerScreenState extends State<ScannerScreen>
   }
 
   void _scanAgain() {
-    _stabilizer.reset();
     setState(() {
+      _resetScan();
       _item = null;
       _alternatives = const [];
     });
@@ -214,10 +278,15 @@ class _ScannerScreenState extends State<ScannerScreen>
 
   void _correct(FoodItem item) => setState(() {
         _alternatives = [
-          for (final other in [_item!, ..._alternatives])
+          for (final other in [
+            if (_item case final current?) current,
+            ..._alternatives,
+            ..._maybe,
+          ])
             if (other.id != item.id) other,
         ];
         _item = item;
+        _maybe = const [];
         _confidence = 0;
       });
 
@@ -258,19 +327,29 @@ class _ScannerScreenState extends State<ScannerScreen>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (item == null) ...[
-                    if (camera != null)
-                      const Text(
-                        'Point the camera at one fruit or vegetable and hold '
-                        'still.',
-                        style: TextStyle(color: Colors.white),
+                    if (camera != null) ...[
+                      Text(
+                        _status,
+                        style: const TextStyle(color: Colors.white),
                       ),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          for (final food in _maybe)
+                            ActionChip(
+                              label: Text(food.name),
+                              onPressed: () => _correct(food),
+                            ),
+                        ],
+                      ),
+                    ],
                   ] else ...[
                     FoodDetails(item: item),
                     const SizedBox(height: 8),
                     Text(
                       _confidence > 0
                           ? '${(_confidence * 100).round()}% sure. Not right?'
-                          : 'Corrected by you.',
+                          : 'Chosen by you.',
                       style: AppTheme.bodySmall,
                     ),
                     Wrap(
@@ -296,7 +375,7 @@ class _ScannerScreenState extends State<ScannerScreen>
                             ),
                           ),
                           icon: const Icon(Icons.search),
-                          label: const Text('Search'),
+                          label: const Text('Search by name'),
                         ),
                       ),
                       if (item != null) ...[

@@ -1,10 +1,10 @@
 """Train the fruit / vegetable classifier that ML Kit runs in the scanner.
 
-MobileNetV2 (ImageNet weights) with its last blocks fine-tuned on Open Images
-photos plus phone photos from shops (add_grocery_photos.py). Exported as a fully integer-quantised TFLite model with label metadata,
-the format ML Kit's custom image labeler expects.
+MobileNetV2 (ImageNet weights) with its last blocks fine-tuned on the photos
+collected by prepare_dataset.py. Exported as a fully integer-quantised TFLite
+model with label metadata, the format ML Kit's custom image labeler expects.
 
-Usage: python train_food_model.py <download dir> <out dir> [min images per food]
+Usage: python train_food_model.py <prepared dataset dir> <out dir> [min training photos per food]
 Then:  python add_metadata.py <out dir>
 """
 import glob, json, os, random, sys
@@ -13,18 +13,18 @@ import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 src, out = sys.argv[1], sys.argv[2]
-MIN = int(sys.argv[3]) if len(sys.argv) > 3 else 25
+MIN = int(sys.argv[3]) if len(sys.argv) > 3 else 18
 CUT, S = "block_12_add", 224
 random.seed(3); tf.keras.utils.set_random_seed(3)
 os.makedirs(out, exist_ok=True)
 
-files = {os.path.basename(d): sorted(glob.glob(d + "/*.jpg")) for d in sorted(glob.glob(src + "/img/*"))}
-shop = lambda split, k: sorted(glob.glob(f"{src}/grocery/{split}/{k}/*.jpg"))
-labels = [k for k, v in files.items() if len(v) + len(shop("train", k)) >= MIN]
+files = {k: {os.path.basename(d): sorted(glob.glob(d + "/*.jpg")) for d in glob.glob(f"{src}/{k}/*")} for k in ("train", "test")}
+labels = sorted(k for k, v in files["train"].items() if len(v) >= MIN)
+MAX = 1100  # "not food" is far more varied than any single food
 train, test = [], []
 for c, k in enumerate(labels):
-    v = files[k]; random.shuffle(v); n = max(5, round(.15 * len(v)))
-    test += [(f, c) for f in v[:n] + shop("test", k)]; train += [(f, c) for f in v[n:] + shop("train", k)]
+    v = files["train"][k]; random.shuffle(v)
+    train += [(f, c) for f in v[:MAX if k == "none" else 480]]; test += [(f, c) for f in files["test"].get(k, [])]
 random.shuffle(train)
 print(len(labels), "foods", len(train), "train", len(test), "test", flush=True)
 
@@ -51,8 +51,12 @@ def load(items, augment):
 
 feats = lambda items, aug: bottom.predict(load(items, aug), verbose=0).astype("float16")
 ytr, yte = np.array([c for _, c in train]), np.array([c for _, c in test])
-AUG = 5
-xtr = np.concatenate([feats(train, a > 0) for a in range(AUG + 1)]); yall = np.tile(ytr, AUG + 1)
+AUG = 4
+N = len(train); xtr = np.empty((N * (AUG + 1), 14, 14, bottom.output_shape[-1]), "float16")
+for a in range(AUG + 1):
+    for q in range(0, N, 6400): xtr[a * N + q:a * N + min(N, q + 6400)] = feats(train[q:q + 6400], a > 0)
+    print("pass", a, flush=True)
+yall = np.tile(ytr, AUG + 1)
 xte = feats(test, False); print("features", xtr.shape, flush=True)
 
 inp = tf.keras.Input(xtr.shape[1:])
@@ -63,7 +67,10 @@ for l in top_base.layers:
 h = tf.keras.layers.GlobalAveragePooling2D()(top_base(inp, training=False))
 o = tf.keras.layers.Dense(len(labels), "softmax", kernel_regularizer=tf.keras.regularizers.l2(1e-4))(tf.keras.layers.Dropout(.4)(h))
 top = tf.keras.Model(inp, o)
-n = np.bincount(ytr, minlength=len(labels)); cw = dict(enumerate((n.mean() / n) ** .5))
+n = np.bincount(ytr, minlength=len(labels))
+# Foods with few photos are shown more often, as if they had at least FLOOR photos.
+FLOOR = 200; seen = np.maximum(n, FLOOR); cw = dict(enumerate((seen.mean() / seen) ** .5))
+prob = np.tile((seen / n)[ytr], AUG + 1); cum = np.cumsum(prob / prob.sum())
 eye = np.eye(len(labels), dtype="float32")
 STEPS = 4 * len(train) // 64
 
@@ -72,7 +79,7 @@ def batches():
     """Random augmented batches with mixup, which keeps the small dataset from being memorised."""
     rng = np.random.default_rng(3)
     while True:
-        a, b = rng.integers(len(xtr), size=(2, 64)); lam = rng.beta(.3, .3, 64).astype("float32")
+        a, b = np.searchsorted(cum, rng.random((2, 64))).clip(0, len(xtr) - 1); lam = rng.beta(.3, .3, 64).astype("float32")
         t = eye[yall[a]] * lam[:, None] + eye[yall[b]] * (1 - lam[:, None])
         m = lam[:, None, None, None]
         w = np.array([cw[c] for c in yall[a]], "float32") * lam + np.array([cw[c] for c in yall[b]], "float32") * (1 - lam)
@@ -111,7 +118,7 @@ for b in load(test, False):
         P.append(it.get_tensor(od["index"])[0] / 255)
 P = np.array(P); pred = P.argmax(1)
 top3 = np.mean([y in np.argsort(-p)[:3] for y, p in zip(yte, P)])
-none = labels.index("none"); food = yte != none; phone = np.array(["/grocery/" in f for f, _ in test])
+none = labels.index("none"); food = yte != none; source = np.array([os.path.basename(f).rsplit("_", 1)[0] for f, _ in test]); phone = np.isin(source, ["shop", "market"])
 acc = lambda m: round(float((pred == yte)[m].mean()), 4)
 
 
@@ -124,7 +131,7 @@ def at(t):
 
 
 res = {"evaluated": "quantised .tflite on held-out photos", "labels": len(labels), "train_images": len(train), "test_images": len(test),
-       "top1": acc(food), "top3": round(float(top3), 4), "top1_phone_photos": acc(phone), "top1_open_images": acc(food & ~phone),
+       "top1": acc(food), "top3": round(float(top3), 4), "top1_phone_photos": acc(phone), "top1_by_source": {s: acc(food & (source == s)) for s in sorted(set(source[food]))},
        "non_food_recognised": acc(~food), "confidence_threshold": {str(t): at(t) for t in (.3, .4, .5, .6, .7, .8)},
        "per_food_recall": {l: round(float((pred[yte == c] == c).mean()), 3) for c, l in enumerate(labels)}}
 json.dump(res, open(out + "/food_metrics.json", "w"), indent=1); print(json.dumps(res, indent=1))

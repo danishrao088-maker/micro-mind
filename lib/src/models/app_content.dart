@@ -10,7 +10,7 @@ class AppContent {
   });
 
   static const defaultMedical =
-      'Welcome to NutriScan AI.';
+      'Welcome to NutriScan AI. This app is for informational purposes only.';
   static const defaultPhoto =
       'Your photo will NOT be saved. It will be processed and deleted '
       'immediately from our servers.';
