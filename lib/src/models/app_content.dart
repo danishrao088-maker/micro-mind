@@ -10,8 +10,7 @@ class AppContent {
   });
 
   static const defaultMedical =
-      'This app is for informational purposes only. Not a substitute for '
-      'professional medical advice.';
+      'Welcome to NutriScan AI.';
   static const defaultPhoto =
       'Your photo will NOT be saved. It will be processed and deleted '
       'immediately from our servers.';

@@ -2,7 +2,6 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../firebase_options.dart';
 
@@ -43,23 +42,17 @@ class FirebaseMessagingService {
         debugPrint('Notification permission was denied.');
       }
 
-      final token = await _messaging.getToken();
-      debugPrint(
-        token == null
-            ? 'FCM registration token is unavailable.'
-            : 'FCM registration token acquired.',
-      );
       _messaging.onTokenRefresh.listen(
-        (_) => debugPrint('FCM registration token refreshed.'),
+            (_) => debugPrint('FCM registration token refreshed.'),
         onError: (Object error) {
           debugPrint('FCM token refresh failed: $error');
         },
       );
       FirebaseMessaging.onMessage.listen(
-        (message) => _handleMessage(message, onNotification),
+            (message) => _handleMessage(message, onNotification),
       );
       FirebaseMessaging.onMessageOpenedApp.listen(
-        (message) => _handleMessage(message, onNotification),
+            (message) => _handleMessage(message, onNotification),
       );
 
       final initialMessage = await _messaging.getInitialMessage();
@@ -68,25 +61,26 @@ class FirebaseMessagingService {
       }
 
       _initialized = true;
-    } on FirebaseException catch (error) {
-      debugPrint('Firebase Messaging initialization failed: ${error.message}');
-      scaffoldMessengerKey.currentState?.showSnackBar(
-        SnackBar(content: Text('Notifications unavailable: ${error.message}')),
+
+      // Fails without internet or Google Play services. The rest of the app
+      // does not need it, and Firebase tries again by itself.
+      final token = await _messaging.getToken();
+      debugPrint(
+        token == null
+            ? 'FCM registration token is unavailable.'
+            : 'FCM registration token acquired.',
       );
-    } on PlatformException catch (error) {
-      debugPrint('Firebase Messaging initialization failed: ${error.message}');
-      scaffoldMessengerKey.currentState?.showSnackBar(
-        SnackBar(content: Text('Notifications unavailable: ${error.message}')),
-      );
+    } on Object catch (error) {
+      debugPrint('Push notifications are unavailable: $error');
     }
   }
 
   Future<String?> getToken() => _messaging.getToken();
 
   Future<void> _handleMessage(
-    RemoteMessage message,
-    Future<void> Function(String title, String body) onNotification,
-  ) async {
+      RemoteMessage message,
+      Future<void> Function(String title, String body) onNotification,
+      ) async {
     final notification = message.notification;
     final title = notification?.title ?? message.data['title']?.toString();
     final body = notification?.body ?? message.data['body']?.toString();
